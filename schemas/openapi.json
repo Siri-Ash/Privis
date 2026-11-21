@@ -1,0 +1,131 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PRIVIS Collector Ingestion API",
+    "version": "1.0.0",
+    "description": "Collector-facing API aligned to SaaS team sign-off dated 2026-11-21. Tenant association is resolved server-side from the X-API-Key hash; collector_id must be the provisioned ID."
+  },
+  "servers": [
+    {
+      "url": "https://ingest.example.com"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "CollectorApiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key"
+      }
+    },
+    "schemas": {
+      "TelemetryEvent": {
+        "$ref": "./telemetry-event.schema.json"
+      },
+      "HeartbeatRequest": {
+        "$ref": "./heartbeat-request.schema.json"
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Public unauthenticated service health check",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Service is healthy"
+          }
+        }
+      }
+    },
+    "/api/v1/telemetry": {
+      "post": {
+        "summary": "Submit one telemetry event",
+        "security": [
+          {
+            "CollectorApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Schema-Version",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./telemetry-event.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Event accepted, duplicate or rejected; response includes payload_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./telemetry-response.schema.json"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid API key"
+          },
+          "403": {
+            "description": "Collector inactive or ownership mismatch"
+          },
+          "413": {
+            "description": "Payload too large"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "500": {
+            "description": "Server error; retry with same payload_id"
+          }
+        }
+      }
+    },
+    "/api/v1/heartbeat": {
+      "post": {
+        "summary": "Submit collector heartbeat every 15\u201330 seconds",
+        "security": [
+          {
+            "CollectorApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./heartbeat-request.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Acknowledged; response contains status acknowledged and recorded_at"
+          },
+          "401": {
+            "description": "Invalid API key"
+          },
+          "403": {
+            "description": "Collector inactive or not permitted"
+          }
+        }
+      }
+    }
+  }
+}

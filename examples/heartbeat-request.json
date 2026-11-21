@@ -1,0 +1,6 @@
+{
+  "collector_id": "col-acme-mumbai-01",
+  "collector_status": "healthy",
+  "collector_cpu_usage": 2.4,
+  "collector_memory_usage": 45.1
+}

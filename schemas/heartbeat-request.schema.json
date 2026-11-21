@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HeartbeatRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["collector_id", "collector_status"],
+  "properties": {
+    "collector_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "collector_status": {"type": "string", "enum": ["healthy", "degraded", "unhealthy"]},
+    "collector_cpu_usage": {"type": ["number", "null"], "minimum": 0, "maximum": 100},
+    "collector_memory_usage": {"type": ["number", "null"], "minimum": 0, "maximum": 100}
+  }
+}

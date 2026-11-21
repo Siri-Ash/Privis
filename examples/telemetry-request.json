@@ -1,0 +1,26 @@
+{
+  "payload_id": "e5b8f32e-2d20-4d6e-9f9a-000000000001",
+  "collector_id": "col-acme-mumbai-01",
+  "source_id": "application_log_sources",
+  "event_time": "2026-11-21T00:00:00Z",
+  "source_timezone": "Asia/Kolkata",
+  "metrics": {
+    "log_record_count": 3,
+    "log_error_count": 1,
+    "sensitive_record_count": 1,
+    "logs": {
+      "mode": "redacted_metadata",
+      "redacted_events": [
+        {
+          "event_type": "application_error",
+          "severity": "error",
+          "summary": "Application error observed"
+        }
+      ]
+    }
+  },
+  "health_state": "Fair",
+  "event_category": "application",
+  "severity": "medium",
+  "alert_context": "Application log records summarized locally; raw messages and sensitive values remain local."
+}

@@ -1,0 +1,47 @@
+@baseUrl = https://ingest.example.com
+@apiKey = REPLACE_WITH_SAAS_ISSUED_KEY
+@collectorId = col-acme-mumbai-01
+
+### Public health check (no API key)
+GET {{baseUrl}}/health
+Accept: application/json
+
+### One telemetry event per request
+POST {{baseUrl}}/api/v1/telemetry
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "payload_id": "3d74b8d7-29e1-4a2f-93e6-c5cc3b5e23ab",
+  "collector_id": "{{collectorId}}",
+  "source_id": "application_log_sources",
+  "event_time": "2026-11-21T00:00:00Z",
+  "source_timezone": "Asia/Kolkata",
+  "metrics": {
+    "log_record_count": 3,
+    "log_error_count": 1,
+    "logs": {
+      "mode": "redacted_metadata",
+      "redacted_events": [
+        {"event_type": "application_error", "severity": "error", "summary": "Application error observed"}
+      ]
+    }
+  },
+  "event_category": "application",
+  "severity": "medium",
+  "alert_context": "Application log records summarized locally; sensitive values are not exported"
+}
+
+### Heartbeat: send every 15–30 seconds
+POST {{baseUrl}}/api/v1/heartbeat
+X-API-Key: {{apiKey}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "collector_id": "{{collectorId}}",
+  "collector_status": "healthy",
+  "collector_cpu_usage": 2.4,
+  "collector_memory_usage": 45.1
+}

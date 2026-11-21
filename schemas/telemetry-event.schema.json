@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TelemetryEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "collector_id",
+    "payload_id",
+    "event_time",
+    "metrics",
+    "event_category"
+  ],
+  "properties": {
+    "collector_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Exact SaaS-provisioned collector ID associated with the X-API-Key credential."
+    },
+    "payload_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "source_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 100
+    },
+    "event_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source_timezone": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 50
+    },
+    "metrics": {
+      "type": "object",
+      "description": "Allow-listed numeric metrics plus the optional redacted log metadata envelope.",
+      "properties": {
+        "logs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "redacted_events"
+          ],
+          "properties": {
+            "mode": {
+              "const": "redacted_metadata"
+            },
+            "redacted_events": {
+              "type": "array",
+              "maxItems": 25,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "event_type",
+                  "severity",
+                  "summary"
+                ],
+                "properties": {
+                  "event_type": {
+                    "enum": [
+                      "http_access",
+                      "authentication_failure",
+                      "application_error",
+                      "application_warning",
+                      "application_info"
+                    ]
+                  },
+                  "severity": {
+                    "enum": [
+                      "info",
+                      "warning",
+                      "error",
+                      "critical"
+                    ]
+                  },
+                  "summary": {
+                    "enum": [
+                      "HTTP client error response observed",
+                      "HTTP server error response observed",
+                      "Authentication failure observed",
+                      "Application error observed",
+                      "Application warning observed",
+                      "Application informational event observed"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "integer",
+          "boolean",
+          "null"
+        ]
+      }
+    },
+    "health_state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "Excellent",
+        "Good",
+        "Fair",
+        "Poor",
+        null
+      ]
+    },
+    "event_category": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 30
+    },
+    "severity": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical",
+        null
+      ]
+    },
+    "alert_context": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "privis-local-collector"
+version = "3.1.0"
+description = "PRIVIS local-first customer collector suite with guided onboarding, secure configuration, privacy controls and durable delivery"
+requires-python = ">=3.10"
+dependencies = [
+  "httpx>=0.27,<1",
+  "pydantic>=2.7,<3",
+  "pydantic-settings>=2.2,<3",
+  "typer>=0.12,<1",
+  "rich>=13.7",
+  "psutil>=5.9,<8",
+  "cryptography>=42,<46"
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<9", "respx>=0.21,<1", "pyinstaller>=6.10,<7"]
+
+[project.scripts]
+privis-collector = "privis_collector.cli:app"
+
+[tool.setuptools.packages.find]
+include = ["privis_collector*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
