@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privis AIOps — Operational Incident & Anomaly Dashboard</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: #111827;
+      --card-border: #1f2937;
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --primary: #38bdf8;
+      --primary-hover: #0284c7;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --critical: #dc2626;
+      --purple: #8b5cf6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--card-border);
+      margin-bottom: 24px;
+    }
+    header h1 { font-size: 1.5rem; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+    .badge {
+      padding: 3px 10px;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-critical { background: rgba(220, 38, 38, 0.2); color: #f87171; border: 1px solid #dc2626; }
+    .badge-high { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #d97706; }
+    .badge-medium { background: rgba(139, 92, 246, 0.2); color: #c084fc; border: 1px solid #7c3aed; }
+    .badge-low { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid #0284c7; }
+    .badge-good { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #059669; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 16px 20px;
+    }
+    .kpi-title { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+    .kpi-value { font-size: 1.8rem; font-weight: 800; color: var(--text); }
+
+    /* Layout */
+    .grid-2col {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 20px;
+    }
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Table */
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th { text-align: left; padding: 10px 12px; color: var(--text-muted); border-bottom: 1px solid var(--card-border); font-weight: 600; }
+    td { padding: 10px 12px; border-bottom: 1px solid #1f2937; }
+    tr:hover { background: rgba(56, 189, 248, 0.04); cursor: pointer; }
+
+    button {
+      padding: 6px 14px;
+      background: var(--primary);
+      color: #090d16;
+      border: none;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.15s;
+    }
+    button:hover { background: var(--primary-hover); color: #fff; }
+    button.secondary { background: #374151; color: var(--text); }
+    button.secondary:hover { background: #4b5563; }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .modal.active { display: flex; }
+    .modal-content {
+      background: #111827;
+      border: 1px solid #374151;
+      border-radius: 10px;
+      max-width: 750px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; border-bottom: 1px solid #1f2937; padding-bottom: 12px; }
+    .close-btn { background: none; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; }
+    .section-header { font-size: 0.85rem; text-transform: uppercase; color: var(--purple); letter-spacing: 0.05em; margin: 16px 0 8px; font-weight: 700; }
+    .recommendation-box {
+      background: rgba(139, 92, 246, 0.08);
+      border: 1px solid #6d28d9;
+      border-radius: 6px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    ul { padding-left: 20px; margin-top: 6px; font-size: 0.85rem; }
+    li { margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1><span>⬢</span> Privis AIOps Engine</h1>
+  <div style="display:flex;gap:12px;align-items:center;">
+    <button onclick="fetchData()">⟳ Refresh</button>
+    <a href="/docs" target="_blank" style="color:var(--text-muted);font-size:0.85rem;text-decoration:none;">Swagger Docs ↗</a>
+  </div>
+</header>
+
+<!-- KPI Cards -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-title">Overall Health</div>
+    <div class="kpi-value" id="kpi-health" style="color:var(--success)">—</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-title">Open Incidents</div>
+    <div class="kpi-value" id="kpi-incidents" style="color:var(--danger)">0</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-title">Anomalies (24h)</div>
+    <div class="kpi-value" id="kpi-anomalies" style="color:var(--warning)">0</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-title">Monitored Sources</div>
+    <div class="kpi-value" id="kpi-sources" style="color:var(--primary)">0</div>
+  </div>
+</div>
+
+<div class="grid-2col">
+
+  <!-- Incidents Section -->
+  <div class="card">
+    <div class="card-title">
+      <span>Operational Incidents</span>
+      <span style="font-size:0.8rem;color:var(--text-muted);font-weight:normal;">Click row to inspect root cause</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Incident Title</th>
+          <th>Severity</th>
+          <th>Status</th>
+          <th>Source</th>
+          <th>Last Seen</th>
+        </tr>
+      </thead>
+      <tbody id="incidents-body">
+        <tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Loading incidents…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Worker Status & Anomalies Breakdown -->
+  <div>
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-title">AIOps Checkpoint Worker</div>
+      <div style="font-size:0.85rem;margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span style="color:var(--text-muted)">Completed Events:</span>
+          <strong id="chk-completed" style="color:var(--success)">0</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span style="color:var(--text-muted)">Pending Backlog:</span>
+          <strong id="chk-pending" style="color:var(--warning)">0</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;">
+          <span style="color:var(--text-muted)">Failed Events:</span>
+          <strong id="chk-failed" style="color:var(--danger)">0</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Recent Anomaly Detections</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Observed</th>
+            <th>Severity</th>
+          </tr>
+        </thead>
+        <tbody id="anomalies-body">
+          <tr><td colspan="3" style="text-align:center;color:var(--text-muted)">Loading anomalies…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- Incident Details & AI Explanation Modal -->
+<div class="modal" id="incidentModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <div>
+        <h2 id="modal-title" style="font-size:1.2rem;color:var(--primary);margin-bottom:4px;">Incident Title</h2>
+        <span id="modal-badge" class="badge badge-critical">Critical</span>
+      </div>
+      <button class="close-btn" onclick="closeModal()">&times;</button>
+    </div>
+
+    <div class="section-header">Probable Root Cause</div>
+    <div style="font-size:0.9rem;margin-bottom:12px;" id="modal-root-cause">—</div>
+
+    <div class="section-header">AI-Powered Explanation & Recommendations</div>
+    <div class="recommendation-box" id="modal-rec-box">
+      <div style="font-weight:700;margin-bottom:6px;color:#c084fc;" id="modal-rec-summary">AI Summary</div>
+      <div style="font-size:0.85rem;margin-bottom:10px;" id="modal-rec-explanation">—</div>
+      
+      <div style="font-weight:600;font-size:0.8rem;color:var(--text);margin-top:10px;">Recommended Corrective Actions:</div>
+      <ul id="modal-rec-actions"></ul>
+
+      <div style="font-weight:600;font-size:0.8rem;color:var(--text);margin-top:10px;">Further Investigation:</div>
+      <ul id="modal-rec-investigation"></ul>
+    </div>
+
+    <div class="section-header">Incident Action</div>
+    <div style="display:flex;gap:10px;margin-top:10px;">
+      <button onclick="updateStatus('acknowledged')" class="secondary">Acknowledge</button>
+      <button onclick="updateStatus('investigating')" class="secondary">Mark Investigating</button>
+      <button onclick="updateStatus('resolved')" style="background:var(--success);color:#090d16;">Resolve Incident</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let CURRENT_INCIDENT_ID = null;
+
+async function api(path, method="GET", body=null) {
+  try {
+    const res = await fetch(path, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    return await res.json();
+  } catch (e) {
+    console.error("API error:", e);
+    return null;
+  }
+}
+
+async function fetchData() {
+  // 1. KPI Overview
+  const overview = await api("/api/v1/aiops/analytics/overview");
+  if (overview) {
+    document.getElementById("kpi-health").textContent = overview.overall_health_state;
+    document.getElementById("kpi-health").style.color = 
+      overview.overall_health_state === "Excellent" ? "var(--success)" : 
+      overview.overall_health_state === "Fair" ? "var(--warning)" : "var(--danger)";
+    document.getElementById("kpi-incidents").textContent = overview.open_incidents;
+    document.getElementById("kpi-anomalies").textContent = overview.anomalies_last_24h;
+    document.getElementById("kpi-sources").textContent = overview.monitored_sources_count;
+  }
+
+  // 2. Worker Status
+  const worker = await api("/api/v1/aiops/worker/status");
+  if (worker && worker.checkpoints) {
+    document.getElementById("chk-completed").textContent = worker.checkpoints.completed;
+    document.getElementById("chk-pending").textContent = worker.checkpoints.pending;
+    document.getElementById("chk-failed").textContent = worker.checkpoints.failed;
+  }
+
+  // 3. Incidents
+  const incData = await api("/api/v1/aiops/incidents?limit=20");
+  const incTbody = document.getElementById("incidents-body");
+  if (incData && incData.incidents && incData.incidents.length > 0) {
+    incTbody.innerHTML = incData.incidents.map(inc => `
+      <tr onclick="openIncident('${inc.id}')">
+        <td style="font-weight:600;color:var(--text)">${inc.incident_title}</td>
+        <td><span class="badge badge-${inc.severity}">${inc.severity}</span></td>
+        <td><span style="color:var(--text-muted)">${inc.status}</span></td>
+        <td>${(inc.affected_sources || []).join(", ")}</td>
+        <td style="color:var(--text-muted)">${new Date(inc.last_seen).toLocaleTimeString()}</td>
+      </tr>
+    `).join("");
+  } else {
+    incTbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">No open incidents. System operating normally.</td></tr>';
+  }
+
+  // 4. Anomalies
+  const anomData = await api("/api/v1/aiops/anomalies?limit=6");
+  const anomTbody = document.getElementById("anomalies-body");
+  if (anomData && anomData.anomalies && anomData.anomalies.length > 0) {
+    anomTbody.innerHTML = anomData.anomalies.map(a => `
+      <tr>
+        <td style="font-weight:600;">${a.metric_name}</td>
+        <td>${a.observed_value}</td>
+        <td><span class="badge badge-${a.severity}">${a.severity}</span></td>
+      </tr>
+    `).join("");
+  } else {
+    anomTbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--text-muted)">Zero anomalies recorded.</td></tr>';
+  }
+}
+
+async function openIncident(id) {
+  CURRENT_INCIDENT_ID = id;
+  const inc = await api(`/api/v1/aiops/incidents/${id}`);
+  if (!inc) return;
+
+  document.getElementById("modal-title").textContent = inc.incident_title;
+  document.getElementById("modal-badge").textContent = inc.severity;
+  document.getElementById("modal-badge").className = `badge badge-${inc.severity}`;
+  document.getElementById("modal-root-cause").textContent = inc.probable_root_cause || "Analyzing telemetry sequence...";
+
+  if (inc.recommendation) {
+    document.getElementById("modal-rec-summary").textContent = inc.recommendation.summary;
+    document.getElementById("modal-rec-explanation").textContent = inc.recommendation.what_happened;
+    document.getElementById("modal-rec-actions").innerHTML = 
+      (inc.recommendation.recommended_actions || []).map(a => `<li>${a}</li>`).join("");
+    document.getElementById("modal-rec-investigation").innerHTML = 
+      (inc.recommendation.additional_investigation || []).map(i => `<li>${i}</li>`).join("");
+  }
+
+  document.getElementById("incidentModal").classList.add("active");
+}
+
+function closeModal() {
+  document.getElementById("incidentModal").classList.remove("active");
+}
+
+async function updateStatus(newStatus) {
+  if (!CURRENT_INCIDENT_ID) return;
+  await api(`/api/v1/aiops/incidents/${CURRENT_INCIDENT_ID}`, "PATCH", { status: newStatus });
+  closeModal();
+  fetchData();
+}
+
+window.addEventListener("load", () => {
+  fetchData();
+  setInterval(fetchData, 5000); // Poll every 5 seconds
+});
+</script>
+</body>
+</html>

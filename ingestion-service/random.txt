@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "payload_id": "msg-001",
+  "collector_id": "col-flipkart-blr-01",
+  "event_time": "2026-11-20T12:00:00Z",
+  "source_timezone": "Asia/Kolkata",
+  "source_id": "server-blr-checkout-01",
+  "metrics": {
+    "cpu_usage": 85.5,
+    "memory_usage": 70.0,
+    "disk_usage": 55.2,
+    "latency": 95.0
+  },
+  "health_state": "Good",
+  "event_category": "infrastructure",
+  "severity": "medium",
+  "alert_context": "Peak evening shopping traffic"
+}

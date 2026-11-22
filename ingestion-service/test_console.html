@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privis AIOps — Ingestion Console</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --card-bg2: #162032;
+      --border: #334155;
+      --primary: #38bdf8;
+      --primary-hover: #0284c7;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    header h1 { font-size: 1.4rem; color: var(--primary); }
+    header .tag { font-size: 0.75rem; color: var(--text-muted); background: #0f2340; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); }
+    .server-row { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+    .server-row input { flex: 1; }
+    h2 { font-size: 1.1rem; margin-bottom: 12px; color: var(--primary); }
+    h3 { font-size: 0.85rem; margin-bottom: 8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+    .tab-btn {
+      padding: 8px 16px;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.15s;
+    }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 18px; margin-bottom: 18px; }
+    .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+    .card.full-width { grid-column: 1 / -1; }
+    .form-group { margin-bottom: 10px; }
+    label { display: block; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 7px 11px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+    textarea { resize: vertical; font-family: monospace; }
+    button {
+      padding: 8px 18px;
+      border: none;
+      border-radius: 6px;
+      background: var(--primary);
+      color: #0f172a;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.88rem;
+      transition: background 0.15s;
+    }
+    button:hover { background: var(--primary-hover); color: #fff; }
+    button.danger { background: var(--danger); color: #fff; }
+    button.danger:hover { background: #b91c1c; }
+    button.secondary { background: #334155; color: var(--text); }
+    button.secondary:hover { background: #475569; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .response-box {
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 320px;
+      overflow-y: auto;
+      color: #93c5fd;
+      margin-top: 10px;
+      min-height: 60px;
+    }
+    .token-display {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: monospace;
+      font-size: 0.75rem;
+      color: var(--success);
+      word-break: break-all;
+      margin-top: 8px;
+      min-height: 36px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex-shrink: 0; }
+    .dot.red { background: var(--danger); }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .pill-green { background: rgba(34,197,94,0.15); color: var(--success); border: 1px solid #15803d; }
+    .pill-red { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid #991b1b; }
+    .pill-blue { background: rgba(56,189,248,0.15); color: var(--primary); border: 1px solid #0369a1; }
+    .pill-yellow { background: rgba(245,158,11,0.15); color: var(--warning); border: 1px solid #92400e; }
+    .pill-purple { background: rgba(167,139,250,0.15); color: var(--purple); border: 1px solid #5b21b6; }
+    .info-box {
+      background: rgba(56,189,248,0.07);
+      border: 1px solid #0369a1;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+    .info-box code { color: var(--primary); font-size: 0.8rem; }
+    .section-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--purple);
+      margin-bottom: 6px;
+      margin-top: 14px;
+    }
+    .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .metric-grid .form-group { margin-bottom: 0; }
+    hr { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+    .status-indicator { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th { text-align: left; padding: 6px 10px; color: var(--text-muted); border-bottom: 1px solid var(--border); font-weight: 600; }
+    td { padding: 6px 10px; border-bottom: 1px solid #1e293b; }
+    tr:last-child td { border-bottom: none; }
+    footer { text-align: center; margin-top: 30px; color: var(--text-muted); font-size: 0.75rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>⬡ Privis AIOps — Ingestion Console</h1>
+  <span class="tag">CICADA 2026 · Hackathon MVP</span>
+</header>
+
+<!-- Server URL -->
+<div class="server-row">
+  <label style="white-space:nowrap;width:auto;margin:0;font-size:0.85rem;">Server:</label>
+  <input id="serverUrl" type="text" value="http://localhost:8000" placeholder="http://localhost:8000">
+  <button onclick="checkHealth()" class="secondary">Health Check</button>
+  <span id="healthStatus" class="pill pill-blue" style="white-space:nowrap">— not checked</span>
+</div>
+
+<!-- Session State Display -->
+<div class="card" style="margin-bottom:18px;padding:12px 16px;">
+  <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:center;">
+    <div>
+      <div class="section-label" style="margin:0 0 2px">JWT Token</div>
+      <div class="token-display" id="tokenDisplay" style="min-width:260px"><span class="dot red" id="tokenDot"></span><span id="tokenText">Not logged in</span></div>
+    </div>
+    <div>
+      <div class="section-label" style="margin:0 0 2px">Collector API Key</div>
+      <div class="token-display" id="apiKeyDisplay" style="min-width:260px"><span class="dot red" id="apiKeyDot"></span><span id="apiKeyText">No key set</span></div>
+    </div>
+    <div>
+      <div class="section-label" style="margin:0 0 2px">Collector ID</div>
+      <div class="token-display" style="min-width:200px"><span id="collectorIdText" style="color:var(--warning)">Not set</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Tab Navigation -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('auth')">🔐 Auth</button>
+  <button class="tab-btn" onclick="switchTab('collectors')">📡 Collectors</button>
+  <button class="tab-btn" onclick="switchTab('telemetry-v1')">📊 Telemetry V1</button>
+  <button class="tab-btn" onclick="switchTab('telemetry-v2')">🖥️ Telemetry V2</button>
+  <button class="tab-btn" onclick="switchTab('query')">🔎 Query & Audit</button>
+  <button class="tab-btn" onclick="switchTab('decrypt')">🔓 Decrypt Logs</button>
+  <button class="tab-btn" onclick="switchTab('privacy-lab')" style="color:#a78bfa; border-bottom-color:transparent;">🔬 Privacy Lab</button>
+</div>
+
+<!-- ============================================================
+     TAB 1: AUTH
+     ============================================================ -->
+<div class="tab-panel active" id="tab-auth">
+  <div class="grid">
+
+    <!-- Register -->
+    <div class="card">
+      <h2>Register New User</h2>
+      <div class="info-box">Creates a user + tenant (organization). One email = one tenant, strictly.</div>
+      <div class="form-group"><label>Email</label><input id="reg-email" type="email" placeholder="admin@mycompany.com"></div>
+      <div class="form-group"><label>Password</label><input id="reg-password" type="password" placeholder="Min 6 characters"></div>
+      <div class="form-group"><label>Company / Tenant Name</label><input id="reg-company" placeholder="ACME Corp"></div>
+      <div class="form-group"><label>Full Name (optional)</label><input id="reg-name" placeholder="John Doe"></div>
+      <div class="form-group"><label>Region</label>
+        <select id="reg-region">
+          <option value="ap-south-1">ap-south-1 (India)</option>
+          <option value="us-east-1">us-east-1 (US East)</option>
+          <option value="eu-west-1">eu-west-1 (Europe)</option>
+        </select>
+      </div>
+      <div class="btn-row"><button onclick="register()">Register & Get Token</button></div>
+      <div class="response-box" id="reg-response">Response will appear here…</div>
+    </div>
+
+    <!-- Login -->
+    <div class="card">
+      <h2>Login</h2>
+      <div class="info-box">Returns a <code>Bearer JWT</code> token. Paste in the session bar above automatically.</div>
+      <div class="form-group"><label>Email</label><input id="login-email" type="email" placeholder="admin@mycompany.com"></div>
+      <div class="form-group"><label>Password</label><input id="login-password" type="password" placeholder="Password"></div>
+      <div class="btn-row">
+        <button onclick="login()">Login</button>
+        <button class="secondary" onclick="getProfile()">GET /me (profile)</button>
+      </div>
+      <div class="response-box" id="login-response">Response will appear here…</div>
+    </div>
+
+  </div>
+
+  <!-- Demo credentials quick-fill -->
+  <div class="card">
+    <h3>Demo Credentials (seed data)</h3>
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="secondary" onclick="fillDemo('admin@flipkart.com','Flipkart123!')">Use Flipkart Demo</button>
+      <button class="secondary" onclick="fillDemo('admin@amazon.com','Amazon123!')">Use Amazon Demo</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ============================================================
+     TAB 2: COLLECTORS
+     ============================================================ -->
+<div class="tab-panel" id="tab-collectors">
+  <div class="grid">
+
+    <!-- Create Collector -->
+    <div class="card">
+      <h2>Create New Collector</h2>
+      <div class="info-box">Requires JWT. Returns API key + install snippet to paste on your server.</div>
+      <div class="form-group"><label>Collector Name (descriptive)</label><input id="col-name" placeholder="Mumbai DC Node 01"></div>
+      <div class="form-group"><label>Region</label>
+        <select id="col-region">
+          <option value="ap-south-1">ap-south-1</option>
+          <option value="us-east-1">us-east-1</option>
+          <option value="eu-west-1">eu-west-1</option>
+        </select>
+      </div>
+      <div class="btn-row"><button onclick="createCollector()">Provision Collector</button></div>
+      <div class="response-box" id="col-create-response">Response will appear here…</div>
+    </div>
+
+    <!-- List & Inspect -->
+    <div class="card">
+      <h2>Manage Collectors</h2>
+      <div class="info-box">Use Collector ID from creation. Info endpoint requires JWT, delete also JWT.</div>
+      <div class="form-group"><label>Collector ID (for info/delete)</label><input id="col-id-input" placeholder="col-acme-mumbai-a1b2c3"></div>
+      <div class="btn-row">
+        <button onclick="listCollectors()">List All</button>
+        <button onclick="getCollectorInfo()">Get Info</button>
+        <button class="danger" onclick="deactivateCollector()">Deactivate</button>
+      </div>
+      <div class="response-box" id="col-manage-response">Response will appear here…</div>
+    </div>
+
+  </div>
+
+  <!-- Manual API Key / Collector ID setter -->
+  <div class="card">
+    <h3>Set Session API Key & Collector ID manually</h3>
+    <div class="info-box">If you created a collector earlier and have its key, paste it here to use in Telemetry / Heartbeat tabs.</div>
+    <div class="grid" style="margin-bottom:0">
+      <div class="form-group"><label>API Key</label><input id="manual-api-key" placeholder="privis_xxx_..."></div>
+      <div class="form-group"><label>Collector ID</label><input id="manual-col-id" placeholder="col-acme-mumbai-a1b2c3"></div>
+    </div>
+    <div class="btn-row"><button onclick="setManualKey()">Set in Session</button></div>
+  </div>
+</div>
+
+
+<!-- ============================================================
+     TAB 3: TELEMETRY V1
+     ============================================================ -->
+<div class="tab-panel" id="tab-telemetry-v1">
+  <div class="grid">
+    <div class="card">
+      <h2>Send Telemetry V1.0 (Flat Metrics)</h2>
+      <div class="info-box">Schema <code>1.0</code> — simple flat key-value metrics dict. Auth: <code>X-API-Key</code> header.</div>
+      <div class="form-group"><label>Payload ID (unique per event)</label><input id="v1-payload-id" placeholder="auto-generate" id="v1-payload-id"></div>
+      <div class="form-group"><label>Source Hostname</label><input id="v1-hostname" value="server-01.mydc.local"></div>
+      <div class="form-group"><label>Schema Version</label><input id="v1-schema" value="1.0"></div>
+      <div class="form-group"><label>Event Category</label>
+        <select id="v1-category">
+          <option>hardware_metrics</option>
+          <option>performance</option>
+          <option>capacity</option>
+          <option>alert</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Severity</label>
+        <select id="v1-severity">
+          <option>info</option>
+          <option>warning</option>
+          <option>critical</option>
+        </select>
+      </div>
+      <hr>
+      <h3>Metrics (flat key-value)</h3>
+      <div class="metric-grid">
+        <div class="form-group"><label>cpu_usage_pct</label><input id="v1-cpu" type="number" value="42.5"></div>
+        <div class="form-group"><label>ram_usage_pct</label><input id="v1-ram" type="number" value="68.1"></div>
+        <div class="form-group"><label>disk_usage_pct</label><input id="v1-disk" type="number" value="55.0"></div>
+        <div class="form-group"><label>net_down_mbps</label><input id="v1-net" type="number" value="12.3"></div>
+      </div>
+      <div class="btn-row">
+        <button onclick="sendV1()">Send V1 Telemetry</button>
+        <button class="secondary" onclick="sendHeartbeat()">Send Heartbeat</button>
+      </div>
+      <div class="response-box" id="v1-response">Response will appear here…</div>
+    </div>
+
+    <div class="card">
+      <h3>Heartbeat Response</h3>
+      <div class="info-box">Heartbeats mark the collector <span class="pill pill-green">online</span> in the system. Send every 30 s in production.</div>
+      <div class="response-box" id="hb-response" style="min-height:100px">Not sent yet…</div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ============================================================
+     TAB 4: TELEMETRY V2
+     ============================================================ -->
+<div class="tab-panel" id="tab-telemetry-v2">
+  <div class="info-box" style="margin-bottom:16px">
+    Schema <code>2.0</code> — Full hardware checklist (Phase 1 + 2) + AES-256-GCM encrypted log bundle.
+    Auth: <code>X-API-Key</code> header.
+  </div>
+
+  <div class="grid">
+
+    <!-- CPU / RAM / Disk -->
+    <div class="card">
+      <h2>CPU · RAM · Disk</h2>
+      <div class="section-label">CPU Metrics</div>
+      <div class="metric-grid">
+        <div class="form-group"><label>overall_usage_pct</label><input id="v2-cpu-pct" type="number" value="38.4"></div>
+        <div class="form-group"><label>core_count</label><input id="v2-cpu-cores" type="number" value="8"></div>
+        <div class="form-group"><label>frequency_mhz</label><input id="v2-cpu-freq" type="number" value="3200"></div>
+        <div class="form-group"><label>temperature_c</label><input id="v2-cpu-temp" type="number" value="62"></div>
+      </div>
+
+      <div class="section-label">RAM Metrics</div>
+      <div class="metric-grid">
+        <div class="form-group"><label>total_gb</label><input id="v2-ram-total" type="number" value="16"></div>
+        <div class="form-group"><label>used_gb</label><input id="v2-ram-used" type="number" value="10.8"></div>
+        <div class="form-group"><label>usage_pct</label><input id="v2-ram-pct" type="number" value="67.5"></div>
+        <div class="form-group"><label>swap_used_gb</label><input id="v2-swap" type="number" value="0.4"></div>
+      </div>
+
+      <div class="section-label">Disk Metrics</div>
+      <div class="metric-grid">
+        <div class="form-group"><label>drive_name</label><input id="v2-disk-name" value="C:\"></div>
+        <div class="form-group"><label>total_gb</label><input id="v2-disk-total" type="number" value="500"></div>
+        <div class="form-group"><label>used_gb</label><input id="v2-disk-used" type="number" value="275"></div>
+        <div class="form-group"><label>usage_pct</label><input id="v2-disk-pct" type="number" value="55"></div>
+        <div class="form-group"><label>read_mb_per_s</label><input id="v2-disk-read" type="number" value="120"></div>
+        <div class="form-group"><label>write_mb_per_s</label><input id="v2-disk-write" type="number" value="85"></div>
+      </div>
+    </div>
+
+    <!-- Network / GPU / System -->
+    <div class="card">
+      <h2>Network · GPU · System</h2>
+      <div class="section-label">Network Metrics</div>
+      <div class="metric-grid">
+        <div class="form-group"><label>interface</label><input id="v2-net-iface" value="eth0"></div>
+        <div class="form-group"><label>ip_address</label><input id="v2-net-ip" value="192.168.1.50"></div>
+        <div class="form-group"><label>download_mbps</label><input id="v2-net-dl" type="number" value="85"></div>
+        <div class="form-group"><label>upload_mbps</label><input id="v2-net-ul" type="number" value="22"></div>
+      </div>
+
+      <div class="section-label">GPU Metrics (Phase 2)</div>
+      <div class="metric-grid">
+        <div class="form-group"><label>gpu_name</label><input id="v2-gpu-name" value="NVIDIA RTX 3080"></div>
+        <div class="form-group"><label>utilization_pct</label><input id="v2-gpu-util" type="number" value="45"></div>
+        <div class="form-group"><label>vram_used_gb</label><input id="v2-gpu-vram" type="number" value="4.2"></div>
+        <div class="form-group"><label>temperature_c</label><input id="v2-gpu-temp" type="number" value="72"></div>
+      </div>
+
+      <div class="section-label">System Info</div>
+      <div class="metric-grid">
+        <div class="form-group"><label>os</label><input id="v2-sys-os" value="Linux"></div>
+        <div class="form-group"><label>os_version</label><input id="v2-sys-ver" value="Ubuntu 22.04"></div>
+        <div class="form-group"><label>hostname</label><input id="v2-sys-host" value="node-01.dc.local"></div>
+        <div class="form-group"><label>uptime_hours</label><input id="v2-sys-uptime" type="number" value="720"></div>
+        <div class="form-group"><label>architecture</label><input id="v2-sys-arch" value="x86_64"></div>
+      </div>
+
+      <div class="section-label">Thermal / Battery</div>
+      <div class="metric-grid">
+        <div class="form-group"><label>battery_pct</label><input id="v2-bat-pct" type="number" value="85"></div>
+        <div class="form-group"><label>battery_charging</label>
+          <select id="v2-bat-charging"><option value="true">Charging</option><option value="false">Discharging</option></select>
+        </div>
+        <div class="form-group"><label>disk_temp_c</label><input id="v2-disk-temp" type="number" value="38"></div>
+      </div>
+    </div>
+
+    <!-- Log Encryption -->
+    <div class="card full-width">
+      <h2>🔐 Encrypted Log Bundle (AES-256-GCM)</h2>
+      <div class="info-box">
+        Logs are encrypted <strong>in-browser</strong> using AES-256-GCM via WebCrypto API before being sent.
+        The server <strong>never sees plaintext</strong>. Only ciphertext + nonce are stored.
+        <br>Your master key is used only in-browser and is never transmitted without you explicitly calling Decrypt Logs.
+      </div>
+      <div class="form-group">
+        <label>Master Key (Base64, 32 bytes = 256-bit)</label>
+        <div style="display:flex;gap:8px">
+          <input id="v2-master-key" placeholder="Click Generate to create a key" style="font-family:monospace">
+          <button class="secondary" onclick="generateMasterKey()" style="white-space:nowrap">Generate Key</button>
+        </div>
+      </div>
+      <div class="form-group"><label>Key ID (identifier for this key, stored with ciphertext)</label><input id="v2-key-id" value="customer-key-01"></div>
+      <div class="form-group">
+        <label>Log Lines to Encrypt (JSON array or plain text)</label>
+        <textarea id="v2-logs" rows="4">["ERROR kernel: OOM killer invoked", "WARN sshd: Failed password for root from 10.0.0.5", "INFO cron: backup completed successfully"]</textarea>
+      </div>
+      <div class="form-group"><label>Source Hostname</label><input id="v2-hostname" value="node-01.dc.local"></div>
+      <div class="form-group"><label>Payload ID (leave blank to auto-generate)</label><input id="v2-payload-id" placeholder="auto-generated UUID"></div>
+
+      <div class="btn-row">
+        <button onclick="sendV2()">Send V2 Telemetry (with encrypted logs)</button>
+        <button class="secondary" onclick="sendV2NoLogs()">Send V2 (no logs)</button>
+      </div>
+      <div class="response-box" id="v2-response">Response will appear here…</div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ============================================================
+     TAB 5: QUERY & AUDIT
+     ============================================================ -->
+<div class="tab-panel" id="tab-query">
+  <div class="grid">
+
+    <div class="card">
+      <h2>Query Telemetry Events</h2>
+      <div class="info-box">Auth: <code>X-API-Key</code>. Strictly returns only your tenant's events.</div>
+      <div class="form-group"><label>Source ID (optional filter)</label><input id="q-source" placeholder="server-01.mydc.local"></div>
+      <div class="form-group"><label>Event Category (optional)</label>
+        <select id="q-category">
+          <option value="">— any —</option>
+          <option>hardware_metrics</option>
+          <option>performance</option>
+          <option>capacity</option>
+          <option>alert</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Severity (optional)</label>
+        <select id="q-severity">
+          <option value="">— any —</option>
+          <option>info</option>
+          <option>warning</option>
+          <option>critical</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Limit (1–500)</label><input id="q-limit" type="number" value="20"></div>
+      <div class="btn-row"><button onclick="queryTelemetry()">Query Events</button></div>
+      <div class="response-box" id="query-response">Response will appear here…</div>
+    </div>
+
+    <div class="card">
+      <h2>Get Single Event by Payload ID</h2>
+      <div class="info-box">Auth: <code>X-API-Key</code>. Retrieves one specific event for downstream service use.</div>
+      <div class="form-group"><label>Payload ID</label><input id="single-payload-id" placeholder="uuid-of-event"></div>
+      <div class="btn-row"><button onclick="getSingleEvent()">Get Event</button></div>
+      <div class="response-box" id="single-event-response">Response will appear here…</div>
+    </div>
+
+    <div class="card">
+      <h2>Audit Trail (Egress Proof)</h2>
+      <div class="info-box">Auth: <code>X-API-Key</code>. Shows every accepted / rejected / duplicate payload decision.</div>
+      <div class="form-group"><label>Decision Filter</label>
+        <select id="audit-decision">
+          <option value="">— all —</option>
+          <option>accepted</option>
+          <option>duplicate</option>
+          <option>rejected</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Limit</label><input id="audit-limit" type="number" value="20"></div>
+      <div class="btn-row"><button onclick="queryAudit()">Load Audit Log</button></div>
+      <div class="response-box" id="audit-response">Response will appear here…</div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ============================================================
+     TAB 6: DECRYPT LOGS
+     ============================================================ -->
+<div class="tab-panel" id="tab-decrypt">
+  <div class="card" style="max-width:700px">
+    <h2>🔓 Decrypt Log Bundle (Zero-Knowledge)</h2>
+    <div class="info-box">
+      POST your master key to <code>/api/v1/telemetry/{payload_id}/decrypt-logs</code>.
+      The server decrypts in-memory and returns plaintext — the master key is <strong>never stored</strong>.
+      Auth: <code>X-API-Key</code>.
+    </div>
+    <div class="form-group"><label>Payload ID of the encrypted event</label><input id="dec-payload-id" placeholder="paste the payload_id here"></div>
+    <div class="form-group"><label>Master Key (Base64)</label><input id="dec-master-key" placeholder="paste your base64 master key" style="font-family:monospace"></div>
+    <div class="btn-row"><button onclick="decryptLogs()">Decrypt Logs</button></div>
+    <div class="response-box" id="dec-response">Response will appear here…</div>
+  </div>
+</div>
+
+
+<footer>Privis AIOps Ingestion Pipeline — CICADA 2026 · Built with FastAPI + SQLite · Zero-Knowledge Encryption</footer>
+
+<script>
+// ============================================================
+// SESSION STATE
+// ============================================================
+let SESSION = { jwt: '', apiKey: '', collectorId: '' };
+
+function getServer() { return document.getElementById('serverUrl').value.replace(/\/$/, ''); }
+function setToken(token) {
+  SESSION.jwt = token;
+  const el = document.getElementById('tokenText');
+  el.textContent = token ? token.slice(0,40)+'…' : 'Not logged in';
+  document.getElementById('tokenDot').className = 'dot ' + (token ? '' : 'red');
+}
+function setApiKey(key, colId) {
+  SESSION.apiKey = key || SESSION.apiKey;
+  SESSION.collectorId = colId || SESSION.collectorId;
+  const kEl = document.getElementById('apiKeyText');
+  kEl.textContent = SESSION.apiKey ? SESSION.apiKey.slice(0,30)+'…' : 'No key set';
+  document.getElementById('apiKeyDot').className = 'dot ' + (SESSION.apiKey ? '' : 'red');
+  document.getElementById('collectorIdText').textContent = SESSION.collectorId || 'Not set';
+  if(SESSION.collectorId) document.getElementById('col-id-input').value = SESSION.collectorId;
+}
+
+function display(boxId, data, isError) {
+  const box = document.getElementById(boxId);
+  const text = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+  box.textContent = text;
+  box.style.color = isError ? '#f87171' : '#93c5fd';
+}
+
+async function api(method, path, body, useApiKey) {
+  const url = getServer() + path;
+  const headers = { 'Content-Type': 'application/json' };
+  if (useApiKey) {
+    headers['X-API-Key'] = SESSION.apiKey;
+  } else if (SESSION.jwt) {
+    headers['Authorization'] = 'Bearer ' + SESSION.jwt;
+  }
+  try {
+    const res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
+    const data = await res.json();
+    return { ok: res.ok, status: res.status, data };
+  } catch(e) {
+    return { ok: false, status: 0, data: { error: e.message } };
+  }
+}
+
+// ============================================================
+// TAB SWITCHING
+// ============================================================
+function switchTab(id) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ============================================================
+// HEALTH CHECK
+// ============================================================
+async function checkHealth() {
+  const r = await api('GET', '/health');
+  const pill = document.getElementById('healthStatus');
+  if (r.ok) {
+    pill.textContent = '✓ Online';
+    pill.className = 'pill pill-green';
+  } else {
+    pill.textContent = '✗ Offline';
+    pill.className = 'pill pill-red';
+  }
+}
+
+// ============================================================
+// AUTH
+// ============================================================
+function fillDemo(email, pw) {
+  document.getElementById('login-email').value = email;
+  document.getElementById('login-password').value = pw;
+  document.getElementById('reg-email').value = email;
+  document.getElementById('reg-password').value = pw;
+}
+
+async function register() {
+  const body = {
+    email: document.getElementById('reg-email').value,
+    password: document.getElementById('reg-password').value,
+    company_name: document.getElementById('reg-company').value,
+    full_name: document.getElementById('reg-name').value || undefined,
+    region: document.getElementById('reg-region').value,
+  };
+  const r = await api('POST', '/api/v1/auth/register', body);
+  display('reg-response', r.data, !r.ok);
+  if (r.ok && r.data.access_token) setToken(r.data.access_token);
+}
+
+async function login() {
+  const body = {
+    email: document.getElementById('login-email').value,
+    password: document.getElementById('login-password').value,
+  };
+  const r = await api('POST', '/api/v1/auth/login', body);
+  display('login-response', r.data, !r.ok);
+  if (r.ok && r.data.access_token) setToken(r.data.access_token);
+}
+
+async function getProfile() {
+  const r = await api('GET', '/api/v1/auth/me');
+  display('login-response', r.data, !r.ok);
+}
+
+// ============================================================
+// COLLECTORS
+// ============================================================
+async function createCollector() {
+  const body = {
+    collector_name: document.getElementById('col-name').value,
+    region: document.getElementById('col-region').value,
+  };
+  const r = await api('POST', '/api/v1/collectors', body);
+  display('col-create-response', r.data, !r.ok);
+  if (r.ok && r.data.api_key) {
+    setApiKey(r.data.api_key, r.data.collector_id);
+    // Auto-fill manual fields
+    document.getElementById('manual-api-key').value = r.data.api_key;
+    document.getElementById('manual-col-id').value = r.data.collector_id;
+  }
+}
+
+async function listCollectors() {
+  const r = await api('GET', '/api/v1/collectors');
+  display('col-manage-response', r.data, !r.ok);
+}
+
+async function getCollectorInfo() {
+  const id = document.getElementById('col-id-input').value;
+  if (!id) return display('col-manage-response', 'Enter a Collector ID first.', true);
+  const r = await api('GET', `/api/v1/collectors/${id}/info`);
+  display('col-manage-response', r.data, !r.ok);
+}
+
+async function deactivateCollector() {
+  const id = document.getElementById('col-id-input').value;
+  if (!id) return display('col-manage-response', 'Enter a Collector ID first.', true);
+  if (!confirm(`Deactivate collector '${id}'? Its API key will stop working immediately.`)) return;
+  const r = await api('DELETE', `/api/v1/collectors/${id}`);
+  display('col-manage-response', r.data, !r.ok);
+}
+
+function setManualKey() {
+  const k = document.getElementById('manual-api-key').value;
+  const c = document.getElementById('manual-col-id').value;
+  setApiKey(k, c);
+  display('col-manage-response', { message: 'Session updated.', api_key_set: !!k, collector_id: c }, false);
+}
+
+// ============================================================
+// TELEMETRY V1
+// ============================================================
+function uuidv4() {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random()*16|0, v = c=='x'?r:(r&0x3|0x8);
+    return v.toString(16);
+  });
+}
+
+async function sendV1() {
+  if (!SESSION.apiKey) return display('v1-response', 'Set an API key first (Collectors tab).', true);
+  const payloadId = document.getElementById('v1-payload-id').value || uuidv4();
+  document.getElementById('v1-payload-id').value = payloadId;
+  const body = {
+    payload_id: payloadId,
+    schema_version: document.getElementById('v1-schema').value || "1.0",
+    collector_id: SESSION.collectorId || "col-auto",
+    source_id: document.getElementById('v1-hostname').value || "server-01",
+    source_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    event_time: new Date().toISOString(),
+    event_category: document.getElementById('v1-category').value === "hardware_metrics" ? "infrastructure" : document.getElementById('v1-category').value,
+    severity: document.getElementById('v1-severity').value === "info" ? "low" : document.getElementById('v1-severity').value,
+    health_state: "Good",
+    metrics: {
+      cpu_usage_pct: parseFloat(document.getElementById('v1-cpu').value),
+      ram_usage_pct: parseFloat(document.getElementById('v1-ram').value),
+      disk_usage_pct: parseFloat(document.getElementById('v1-disk').value),
+      net_download_mbps: parseFloat(document.getElementById('v1-net').value),
+    },
+  };
+  const r = await api('POST', '/api/v1/telemetry', body, true);
+  display('v1-response', r.data, !r.ok);
+}
+
+async function sendHeartbeat() {
+  if (!SESSION.apiKey) return display('hb-response', 'Set an API key first.', true);
+  const body = {
+    collector_id: SESSION.collectorId,
+    collector_status: 'healthy',
+    collector_cpu_usage: 1.5,
+    collector_memory_usage: 45.0,
+  };
+  const r = await api('POST', '/api/v1/heartbeat', body, true);
+  display('hb-response', r.data, !r.ok);
+}
+
+// ============================================================
+// AES-256-GCM via WebCrypto (browser-side, zero-knowledge)
+// ============================================================
+async function generateMasterKey() {
+  const key = await window.crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+  const raw = await window.crypto.subtle.exportKey('raw', key);
+  const b64 = btoa(String.fromCharCode(...new Uint8Array(raw)));
+  document.getElementById('v2-master-key').value = b64;
+  // Also pre-fill decrypt tab
+  document.getElementById('dec-master-key').value = b64;
+}
+
+async function encryptLogsInBrowser(plaintext, b64Key, keyId) {
+  const keyBytes = Uint8Array.from(atob(b64Key), c => c.charCodeAt(0));
+  const cryptoKey = await window.crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['encrypt']);
+  const nonce = window.crypto.getRandomValues(new Uint8Array(12));
+  const data = new TextEncoder().encode(typeof plaintext === 'string' ? plaintext : JSON.stringify(plaintext));
+  const ciphertext = await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, cryptoKey, data);
+  return {
+    mode: 'client_encrypted',
+    algorithm: 'AES-256-GCM',
+    key_id: keyId,
+    nonce_iv: btoa(String.fromCharCode(...nonce)),
+    ciphertext: btoa(String.fromCharCode(...new Uint8Array(ciphertext))),
+  };
+}
+
+// ============================================================
+// TELEMETRY V2
+// ============================================================
+function buildV2Checklist() {
+  return {
+    cpu: {
+      overall_usage_pct: parseFloat(document.getElementById('v2-cpu-pct').value),
+      core_count: parseInt(document.getElementById('v2-cpu-cores').value),
+      frequency_mhz: parseInt(document.getElementById('v2-cpu-freq').value),
+      temperature_c: parseFloat(document.getElementById('v2-cpu-temp').value),
+      per_core_usage_pct: null,
+    },
+    ram: {
+      total_gb: parseFloat(document.getElementById('v2-ram-total').value),
+      used_gb: parseFloat(document.getElementById('v2-ram-used').value),
+      available_gb: parseFloat(document.getElementById('v2-ram-total').value) - parseFloat(document.getElementById('v2-ram-used').value),
+      usage_pct: parseFloat(document.getElementById('v2-ram-pct').value),
+      cached_gb: null,
+      swap_used_gb: parseFloat(document.getElementById('v2-swap').value),
+    },
+    disk: {
+      drive_name: document.getElementById('v2-disk-name').value,
+      total_gb: parseFloat(document.getElementById('v2-disk-total').value),
+      used_gb: parseFloat(document.getElementById('v2-disk-used').value),
+      free_gb: parseFloat(document.getElementById('v2-disk-total').value) - parseFloat(document.getElementById('v2-disk-used').value),
+      usage_pct: parseFloat(document.getElementById('v2-disk-pct').value),
+      read_mb_per_s: parseFloat(document.getElementById('v2-disk-read').value),
+      write_mb_per_s: parseFloat(document.getElementById('v2-disk-write').value),
+    },
+    network: {
+      interface: document.getElementById('v2-net-iface').value,
+      ip_address: document.getElementById('v2-net-ip').value,
+      download_mbps: parseFloat(document.getElementById('v2-net-dl').value),
+      upload_mbps: parseFloat(document.getElementById('v2-net-ul').value),
+      total_sent_gb: null,
+      total_received_gb: null,
+    },
+    gpu: {
+      gpu_name: document.getElementById('v2-gpu-name').value,
+      utilization_pct: parseFloat(document.getElementById('v2-gpu-util').value),
+      vram_total_gb: 10,
+      vram_used_gb: parseFloat(document.getElementById('v2-gpu-vram').value),
+      vram_free_gb: 10 - parseFloat(document.getElementById('v2-gpu-vram').value),
+      temperature_c: parseFloat(document.getElementById('v2-gpu-temp').value),
+      power_consumption_w: null,
+    },
+    processes: {
+      top_processes: [
+        { pid: 1234, name: 'python3', cpu_pct: 15.2, memory_mb: 320 },
+        { pid: 5678, name: 'nginx', cpu_pct: 2.1, memory_mb: 45 },
+        { pid: 9012, name: 'postgres', cpu_pct: 8.5, memory_mb: 512 },
+      ],
+    },
+    system: {
+      os: document.getElementById('v2-sys-os').value,
+      os_version: document.getElementById('v2-sys-ver').value,
+      hostname: document.getElementById('v2-sys-host').value,
+      architecture: document.getElementById('v2-sys-arch').value,
+      uptime_hours: parseFloat(document.getElementById('v2-sys-uptime').value),
+    },
+    battery: {
+      battery_pct: parseFloat(document.getElementById('v2-bat-pct').value),
+      is_charging: document.getElementById('v2-bat-charging').value === 'true',
+      battery_health_pct: null,
+    },
+    thermals: {
+      cpu_temp_c: parseFloat(document.getElementById('v2-cpu-temp').value),
+      gpu_temp_c: parseFloat(document.getElementById('v2-gpu-temp').value),
+      disk_temp_c: parseFloat(document.getElementById('v2-disk-temp').value),
+      fan_speeds_rpm: null,
+    },
+  };
+}
+
+async function sendV2() {
+  if (!SESSION.apiKey) return display('v2-response', 'Set an API key first (Collectors tab).', true);
+  const b64Key = document.getElementById('v2-master-key').value;
+  if (!b64Key) return display('v2-response', 'Generate or paste a master key first.', true);
+
+  let logsRaw;
+  try { logsRaw = JSON.parse(document.getElementById('v2-logs').value); }
+  catch { logsRaw = document.getElementById('v2-logs').value; }
+
+  const keyId = document.getElementById('v2-key-id').value || 'customer-key-01';
+  const encryptedBundle = await encryptLogsInBrowser(logsRaw, b64Key, keyId);
+
+  const payloadId = document.getElementById('v2-payload-id').value || uuidv4();
+  document.getElementById('v2-payload-id').value = payloadId;
+
+  const body = {
+    payload_id: payloadId,
+    schema_version: '2.0',
+    collector_id: SESSION.collectorId || 'col-auto',
+    source_id: document.getElementById('v2-hostname').value || 'node-01.dc.local',
+    source_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    event_time: new Date().toISOString(),
+    event_category: 'infrastructure',
+    severity: 'low',
+    health_state: 'Good',
+    checklist: buildV2Checklist(),
+    logs: encryptedBundle,
+  };
+
+  display('v2-response', '⏳ Encrypting and sending…', false);
+  const r = await api('POST', '/api/v1/telemetry', body, true);
+  display('v2-response', r.data, !r.ok);
+  if (r.ok && r.data.payload_id) {
+    // Auto-fill decrypt tab
+    document.getElementById('dec-payload-id').value = r.data.payload_id;
+  }
+}
+
+async function sendV2NoLogs() {
+  if (!SESSION.apiKey) return display('v2-response', 'Set an API key first (Collectors tab).', true);
+  const payloadId = document.getElementById('v2-payload-id').value || uuidv4();
+  document.getElementById('v2-payload-id').value = payloadId;
+  const body = {
+    payload_id: payloadId,
+    schema_version: '2.0',
+    collector_id: SESSION.collectorId || 'col-auto',
+    source_id: document.getElementById('v2-hostname').value || 'node-01.dc.local',
+    source_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    event_time: new Date().toISOString(),
+    event_category: 'infrastructure',
+    severity: 'low',
+    health_state: 'Good',
+    checklist: buildV2Checklist(),
+  };
+  const r = await api('POST', '/api/v1/telemetry', body, true);
+  display('v2-response', r.data, !r.ok);
+}
+
+// ============================================================
+// QUERY & AUDIT
+// ============================================================
+async function queryTelemetry() {
+  if (!SESSION.apiKey) return display('query-response', 'Set an API key first.', true);
+  let path = '/telemetry?';
+  const src = document.getElementById('q-source').value;
+  const cat = document.getElementById('q-category').value;
+  const sev = document.getElementById('q-severity').value;
+  const lim = document.getElementById('q-limit').value;
+  if (src) path += `source_id=${encodeURIComponent(src)}&`;
+  if (cat) path += `event_category=${encodeURIComponent(cat)}&`;
+  if (sev) path += `severity=${encodeURIComponent(sev)}&`;
+  path += `limit=${lim}`;
+  const r = await api('GET', path, null, true);
+  display('query-response', r.data, !r.ok);
+}
+
+async function getSingleEvent() {
+  if (!SESSION.apiKey) return display('single-event-response', 'Set an API key first.', true);
+  const pid = document.getElementById('single-payload-id').value;
+  if (!pid) return display('single-event-response', 'Enter a Payload ID.', true);
+  const r = await api('GET', `/api/v1/telemetry/${pid}`, null, true);
+  display('single-event-response', r.data, !r.ok);
+}
+
+async function queryAudit() {
+  if (!SESSION.apiKey) return display('audit-response', 'Set an API key first.', true);
+  let path = '/audit?';
+  const dec = document.getElementById('audit-decision').value;
+  const lim = document.getElementById('audit-limit').value;
+  if (dec) path += `decision=${encodeURIComponent(dec)}&`;
+  path += `limit=${lim}`;
+  const r = await api('GET', path, null, true);
+  display('audit-response', r.data, !r.ok);
+}
+
+// ============================================================
+// DECRYPT LOGS
+// ============================================================
+async function decryptLogs() {
+  if (!SESSION.apiKey) return display('dec-response', 'Set an API key first (Collectors tab).', true);
+  const pid = document.getElementById('dec-payload-id').value;
+  const key = document.getElementById('dec-master-key').value;
+  if (!pid || !key) return display('dec-response', 'Both Payload ID and Master Key are required.', true);
+  const r = await api('POST', `/api/v1/telemetry/${pid}/decrypt-logs`, { b64_master_key: key }, true);
+  display('dec-response', r.data, !r.ok);
+}
+
+// Auto health check on load
+window.addEventListener('load', () => setTimeout(checkHealth, 500));
+</script>
+
+<!-- ============================================================
+     TAB: PRIVACY LAB
+     ============================================================ -->
+<div class="tab-panel" id="tab-privacy-lab">
+  <div style="background:#1a0a2e; border:1px solid #a78bfa44; border-radius:8px; padding:12px 16px; margin-bottom:18px;">
+    <strong style="color:#a78bfa;">🔬 Privacy Lab — Synthetic Data Privacy Demonstration</strong><br>
+    <span style="font-size:0.82rem; color:#94a3b8;">
+      All data generated here is <strong>100% fictional</strong>. No real credentials, customer data,
+      or machine secrets are used. This demonstrates the full pipeline:
+      <em>Synthetic Secrets → Local Detection → Redaction → AES-256-GCM → HTTPS → PostgreSQL</em>
+    </span>
+  </div>
+
+  <div class="grid">
+    <!-- Config card -->
+    <div class="card">
+      <h2 style="color:#a78bfa;">⚙️ Demo Configuration</h2>
+      <div class="form-group">
+        <label>API Key (Collector)</label>
+        <input id="lab-api-key" type="password" placeholder="Paste collector API key (from Collectors tab)">
+      </div>
+      <div class="form-group">
+        <label>Collector ID</label>
+        <input id="lab-col-id" placeholder="col-...">
+      </div>
+      <div class="form-group">
+        <label>Server URL</label>
+        <input id="lab-server-url" placeholder="http://localhost:8000">
+      </div>
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button onclick="prefillLabFromSession()" style="background:#334155; color:#f8fafc; font-size:0.82rem;">
+          ⟳ Auto-fill from session
+        </button>
+        <button onclick="runPrivacyDemo()" style="background:#7c3aed;">
+          ▶ Run Privacy Demo
+        </button>
+      </div>
+    </div>
+
+    <!-- Status card -->
+    <div class="card" id="lab-status-card">
+      <h2 style="color:#a78bfa;">📊 Pipeline Status</h2>
+      <div id="lab-status" style="color:#94a3b8; font-size:0.88rem;">
+        Click "Run Privacy Demo" to start the demonstration.
+      </div>
+    </div>
+  </div>
+
+  <!-- Step-by-step results -->
+  <div class="grid" id="lab-steps" style="display:none;">
+
+    <!-- Step 1: Raw synthetic logs -->
+    <div class="card">
+      <h3>⚠️ STEP 1 — Synthetic Raw Input <span style="font-size:0.72rem; background:#7c3aed33; color:#a78bfa; padding:2px 8px; border-radius:4px;">SYNTHETIC TEST DATA</span></h3>
+      <div style="font-size:0.78rem; color:#f59e0b; margin-bottom:6px;">Contains fictional passwords, API keys, tokens, emails — BEFORE redaction</div>
+      <pre id="lab-raw-logs" style="max-height:220px; overflow-y:auto; font-size:0.76rem; color:#fbbf24; white-space:pre-wrap;"></pre>
+    </div>
+
+    <!-- Step 2: Redaction results -->
+    <div class="card">
+      <h3>🛡️ STEP 2 — Detection &amp; Redaction Results</h3>
+      <div id="lab-redaction-summary" style="margin-bottom:10px; font-size:0.88rem;"></div>
+      <pre id="lab-redacted-logs" style="max-height:220px; overflow-y:auto; font-size:0.76rem; color:#22c55e; white-space:pre-wrap;"></pre>
+    </div>
+
+    <!-- Step 3: Encryption -->
+    <div class="card">
+      <h3>🔐 STEP 3 — AES-256-GCM Encryption</h3>
+      <div id="lab-encryption-info" style="font-size:0.88rem;"></div>
+    </div>
+
+    <!-- Step 4: Egress payload -->
+    <div class="card">
+      <h3>📤 STEP 4 — Egress Payload Preview</h3>
+      <div id="lab-egress-info" style="font-size:0.88rem;"></div>
+    </div>
+
+    <!-- Step 5: Ingestion response -->
+    <div class="card">
+      <h3>✅ STEP 5 — Actual Ingestion Response</h3>
+      <pre id="lab-ingestion-response" style="font-size:0.82rem; white-space:pre-wrap;"></pre>
+    </div>
+
+    <!-- Step 6: Rejection case -->
+    <div class="card">
+      <h3>🚫 STEP 6 — Security Rejection Case</h3>
+      <div style="font-size:0.78rem; color:#94a3b8; margin-bottom:6px;">
+        Directly submitted forbidden <code>password</code> field — should receive HTTP 422
+      </div>
+      <pre id="lab-rejection-response" style="font-size:0.82rem; white-space:pre-wrap;"></pre>
+    </div>
+
+    <!-- Audit record -->
+    <div class="card full-width">
+      <h3>🗂️ Privacy Audit Record</h3>
+      <div style="font-size:0.78rem; color:#94a3b8; margin-bottom:6px;">
+        Original secret values are NEVER stored in the audit record — only field names and counts.
+      </div>
+      <pre id="lab-audit-record" style="font-size:0.82rem; white-space:pre-wrap; color:#a78bfa;"></pre>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ============================================================
+// PRIVACY LAB
+// ============================================================
+function prefillLabFromSession() {
+  if (SESSION.apiKey) document.getElementById('lab-api-key').value = SESSION.apiKey;
+  if (SESSION.collectorId) document.getElementById('lab-col-id').value = SESSION.collectorId;
+  const baseUrl = document.getElementById('server-url').value || 'http://localhost:8000';
+  document.getElementById('lab-server-url').value = baseUrl;
+}
+
+function labStatus(msg, color) {
+  document.getElementById('lab-status').innerHTML =
+    `<span style="color:${color || '#94a3b8'}">${msg}</span>`;
+}
+
+function pill(ok, trueLabel, falseLabel) {
+  const label = ok ? trueLabel : falseLabel;
+  const bg    = ok ? '#166534' : '#7f1d1d';
+  const fg    = ok ? '#22c55e' : '#ef4444';
+  return `<span style="background:${bg}; color:${fg}; padding:2px 10px; border-radius:4px; font-size:0.78rem; font-weight:700;">${label}</span>`;
+}
+
+async function runPrivacyDemo() {
+  const apiKey    = document.getElementById('lab-api-key').value.trim();
+  const colId     = document.getElementById('lab-col-id').value.trim();
+  const serverUrl = document.getElementById('lab-server-url').value.trim() || 'http://localhost:8000';
+
+  if (!apiKey) return labStatus('⚠️ Set an API key first (use Auto-fill or paste it)', '#f59e0b');
+  if (!colId)  return labStatus('⚠️ Set a Collector ID', '#f59e0b');
+
+  labStatus('⏳ Running privacy pipeline... (this may take 5–15 seconds)', '#38bdf8');
+  document.getElementById('lab-steps').style.display = 'none';
+
+  const r = await api('POST', '/api/v1/privacy-demo', {
+    server_url   : serverUrl,
+    collector_id : colId,
+    api_key      : apiKey,
+  }, true);
+
+  if (!r.ok) {
+    labStatus(`❌ Demo failed: ${JSON.stringify(r.data)}`, '#ef4444');
+    return;
+  }
+
+  const d = r.data;
+  document.getElementById('lab-steps').style.display = 'grid';
+
+  // ── Step 1: raw logs ──────────────────────────────────────
+  document.getElementById('lab-raw-logs').textContent =
+    JSON.stringify(d.raw_logs || [], null, 2);
+
+  // ── Step 2: redaction ─────────────────────────────────────
+  const secretsFound = d.secrets_found || 0;
+  const leaked       = d.secrets_leaked_after_redaction;
+  document.getElementById('lab-redaction-summary').innerHTML = `
+    <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:8px;">
+      <div>Secrets detected &amp; redacted: <strong style="color:#22c55e;">${secretsFound}</strong></div>
+      <div>Plaintext in raw: ${pill(d.secrets_present_in_raw, '✓ Present (expected)', '✗ None found')}</div>
+      <div>After redaction: ${pill(!leaked, '✓ All Redacted', '✗ Leaked!')}</div>
+    </div>
+    <div style="font-size:0.78rem; color:#94a3b8;">
+      Triggered fields: <code>${(d.redaction_audit?.triggered_field_names || []).join(', ')}</code>
+    </div>
+  `;
+  document.getElementById('lab-redacted-logs').textContent =
+    JSON.stringify(d.redacted_logs || [], null, 2);
+
+  // ── Step 3: encryption ────────────────────────────────────
+  const enc = d.encryption || {};
+  document.getElementById('lab-encryption-info').innerHTML = `
+    <table style="width:100%; border-collapse:collapse; font-size:0.84rem;">
+      <tr><td style="color:#94a3b8; padding:4px 0; width:50%;">Algorithm</td>
+          <td><strong>${enc.algorithm || 'AES-256-GCM'}</strong></td></tr>
+      <tr><td style="color:#94a3b8; padding:4px 0;">Key ID</td>
+          <td><code>${enc.key_id || '-'}</code></td></tr>
+      <tr><td style="color:#94a3b8; padding:4px 0;">Nonce (IV)</td>
+          <td><code style="font-size:0.76rem;">${enc.nonce_preview || '-'}</code></td></tr>
+      <tr><td style="color:#94a3b8; padding:4px 0;">Ciphertext preview</td>
+          <td><code style="font-size:0.76rem;">${enc.cipher_preview || '-'}</code></td></tr>
+      <tr><td style="color:#94a3b8; padding:4px 0;">Round-trip decrypt</td>
+          <td>${pill(enc.decryption_ok, '✓ PASS', '✗ FAIL')}</td></tr>
+      <tr><td style="color:#94a3b8; padding:4px 0;">Key transmitted?</td>
+          <td>${pill(!enc.key_transmitted, '✓ Never transmitted', '✗ Transmitted!')}</td></tr>
+    </table>
+  `;
+
+  // ── Step 4: egress ────────────────────────────────────────
+  const eg = d.egress_payload_preview || {};
+  document.getElementById('lab-egress-info').innerHTML = `
+    <table style="width:100%; border-collapse:collapse; font-size:0.84rem;">
+      <tr><td style="color:#94a3b8; padding:4px 0; width:50%;">Payload ID</td>
+          <td><code style="font-size:0.76rem;">${eg.payload_id || '-'}</code></td></tr>
+      <tr><td style="color:#94a3b8; padding:4px 0;">Schema version</td>
+          <td><strong>${eg.schema_version || '2.0'}</strong></td></tr>
+      <tr><td style="color:#94a3b8; padding:4px 0;">Log bundle mode</td>
+          <td><code>${eg.logs_mode || '-'}</code></td></tr>
+      <tr><td style="color:#94a3b8; padding:4px 0;">Payload size</td>
+          <td>${(eg.size_bytes || 0).toLocaleString()} bytes</td></tr>
+      <tr><td style="color:#94a3b8; padding:4px 0;">Raw secrets in egress?</td>
+          <td>${pill(!eg.raw_secrets_in_egress, '✓ None — only ciphertext', '✗ Secrets leaked!')}</td></tr>
+      <tr><td style="color:#94a3b8; padding:4px 0;">Cipher preview</td>
+          <td><code style="font-size:0.72rem; word-break:break-all;">${eg.logs_cipher_preview || '-'}</code></td></tr>
+    </table>
+  `;
+
+  // ── Step 5: ingestion response ────────────────────────────
+  const ing = d.ingestion_response || {};
+  const ingColor = ing.success ? '#22c55e' : '#ef4444';
+  document.getElementById('lab-ingestion-response').innerHTML =
+    `<span style="color:${ingColor};">HTTP ${ing.http_status} — ${ing.success ? '✅ ACCEPTED' : '❌ FAILED'}</span>
+` +
+    JSON.stringify(ing.body, null, 2);
+
+  // ── Step 6: rejection ─────────────────────────────────────
+  const rej = d.rejection_case || {};
+  const rejColor = rej.correctly_rejected ? '#22c55e' : '#ef4444';
+  document.getElementById('lab-rejection-response').innerHTML =
+    `<span style="color:${rejColor};">HTTP ${rej.http_status} — ${rej.correctly_rejected ? '✅ CORRECTLY REJECTED (422)' : '❌ UNEXPECTED'}</span>
+` +
+    JSON.stringify(rej.body, null, 2);
+
+  // ── Audit record ──────────────────────────────────────────
+  document.getElementById('lab-audit-record').textContent =
+    JSON.stringify(d.redaction_audit || {}, null, 2);
+
+  // Final status
+  const allGood = !leaked && !eg.raw_secrets_in_egress && ing.success && rej.correctly_rejected && enc.decryption_ok;
+  labStatus(
+    allGood
+      ? '✅ Full pipeline verified — secrets stayed local, only ciphertext reached cloud'
+      : '⚠️ Pipeline complete with warnings — review individual steps above',
+    allGood ? '#22c55e' : '#f59e0b'
+  );
+}
+</script>
+
+</body>
+</html>

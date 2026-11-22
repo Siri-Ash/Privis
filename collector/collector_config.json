@@ -1,0 +1,18 @@
+{
+  "saas_base_url": "https://localhost:8443",
+  "collector_id": "col-pamazon-self-2fa7ea",
+  "api_key": "privis_key_e773c4a6155d11b9ec4215e9b0abd38f0c8207e2",
+  "interval_seconds": 1.0,
+  "profile": "server",
+  "pii_redaction_enabled": true,
+  "exclude_processes": [
+    "System Idle Process",
+    "System",
+    "Registry",
+    "Idle",
+    "Memory Compression",
+    "Secure System"
+  ],
+  "tenant_email": "",
+  "tenant_name": ""
+}
